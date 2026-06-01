@@ -1,0 +1,204 @@
+#include <iostream>
+#include <fstream>
+using namespace std;
+
+class Account {
+public:
+int accNo;
+int pin;
+float balance;
+
+void createAccount() {
+cout << "\nEnter Account Number: ";
+cin >> accNo;
+cout << "Set PIN: ";
+cin >> pin;
+cout << "Enter Initial Balance: ";
+cin >> balance;
+}
+
+void display() {
+cout << "\nAccount No: " << accNo;
+cout << "\nBalance: Rs. " << balance << endl;
+}
+};
+
+Account acc;
+fstream file;
+
+// Create new account
+void createNewAccount() {
+    file.open("accounts.txt", ios::binary | ios::app);
+    acc.createAccount();
+    file.write((char*)&acc, sizeof(acc));
+    file.close();
+    cout << "\nAccount created successfully!\n";
+}
+
+// Login function
+bool login(int accNo, int pin) {
+    file.open("accounts.txt", ios::binary | ios::in);
+    while (file.read((char*)&acc, sizeof(acc))) {
+        if (acc.accNo == accNo && acc.pin == pin) {
+            file.close();
+            return true;
+        }
+    }
+    file.close();
+    return false;
+}
+
+// Check balance
+void checkBalance(int accNo) {
+    file.open("accounts.txt", ios::binary | ios::in);
+    while (file.read((char*)&acc, sizeof(acc))) {
+        if (acc.accNo == accNo) {
+            acc.display();
+            break;
+        }
+    }
+    file.close();
+}
+
+// Deposit
+void deposit(int accNo) {
+    float amt;
+    cout << "\nEnter amount to deposit: ";
+    cin >> amt;
+
+    file.open("accounts.txt", ios::binary | ios::in | ios::out);
+    while (file.read((char*)&acc, sizeof(acc))) {
+        if (acc.accNo == accNo) {
+            acc.balance += amt;
+
+            file.seekp(- (streamoff)sizeof(acc), ios::cur);
+            file.write((char*)&acc, sizeof(acc));
+
+            cout << "\nAmount Deposited Successfully!\n";
+            break;
+        }
+    }
+    file.close();
+}
+
+// Withdraw
+void withdraw(int accNo) {
+    float amt;
+    cout << "\nEnter amount to withdraw: ";
+    cin >> amt;
+
+    file.open("accounts.txt", ios::binary | ios::in | ios::out);
+    while (file.read((char*)&acc, sizeof(acc))) {
+        if (acc.accNo == accNo) {
+            if (amt > acc.balance) {
+                cout << "\nInsufficient Balance!\n";
+            } else {
+                acc.balance -= amt;
+
+                file.seekp(- (streamoff)sizeof(acc), ios::cur);
+                file.write((char*)&acc, sizeof(acc));
+
+                cout << "\nPlease collect your cash.\n";
+            }
+            break;
+        }
+    }
+    file.close();
+}
+
+// Change PIN
+void changePin(int accNo) {
+    int oldPin, newPin;
+    cout << "\nEnter old PIN: ";
+    cin >> oldPin;
+
+    file.open("accounts.txt", ios::binary | ios::in | ios::out);
+    while (file.read((char*)&acc, sizeof(acc))) {
+        if (acc.accNo == accNo && acc.pin == oldPin) {
+            cout << "Enter new PIN: ";
+            cin >> newPin;
+
+            acc.pin = newPin;
+
+            file.seekp(- (streamoff)sizeof(acc), ios::cur);
+            file.write((char*)&acc, sizeof(acc));
+
+            cout << "\nPIN changed successfully!\n";
+            break;
+        }
+    }
+    file.close();
+}
+
+int main() {
+    int choice, accNo, pin;
+
+    do {
+        cout << "\n===== ATM SYSTEM =====";
+        cout << "\n1. Create New Account";
+        cout << "\n2. Login";
+        cout << "\n3. Exit";
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+        case 1:
+            createNewAccount();
+            break;
+
+        case 2:
+            cout << "\nEnter Account Number: ";
+            cin >> accNo;
+            cout << "Enter PIN: ";
+            cin >> pin;
+
+            if (login(accNo, pin)) {
+                int ch;
+                do {
+                    cout << "\n===== ATM MENU =====";
+                    cout << "\n1. Check Balance";
+                    cout << "\n2. Deposit";
+                    cout << "\n3. Withdraw";
+                    cout << "\n4. Change PIN";
+                    cout << "\n5. Logout";
+                    cout << "\nEnter your choice: ";
+                    cin >> ch;
+
+                    switch (ch) {
+                    case 1:
+                        checkBalance(accNo);
+                        break;
+                    case 2:
+                        deposit(accNo);
+                        break;
+                    case 3:
+                        withdraw(accNo);
+                        break;
+                    case 4:
+                        changePin(accNo);
+                        break;
+                    case 5:
+                        cout << "\nLogged out successfully!\n";
+                        break;
+                    default:
+                        cout << "\nInvalid choice!\n";
+                    }
+
+                } while (ch != 5);
+            } else {
+                cout << "\nInvalid Account Number or PIN!\n";
+            }
+            break;
+
+        case 3:
+            cout << "\nThank you for using ATM System.\n";
+            break;
+
+        default:
+            cout << "\nInvalid choice!\n";
+        }
+
+    } while (choice != 3);
+
+    return 0;
+}
